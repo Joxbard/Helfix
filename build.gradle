@@ -1,0 +1,69 @@
+plugins {
+    // Defer applying Loom so the 'wrapper' task can run under Gradle 9
+    // to generate a Gradle 8 wrapper without loading Loom.
+    id 'fabric-loom' version '1.7.4' apply false
+}
+
+group = project.findProperty('maven_group')
+version = project.findProperty('mod_version')
+
+// Only apply Loom and the heavy configuration when not running the 'wrapper' task
+def isWrapperTask = gradle.startParameter.taskNames.any { it.toLowerCase().startsWith('wrapper') }
+def gradleVersionOk = org.gradle.util.GradleVersion.current() < org.gradle.util.GradleVersion.version('9.0')
+def targetJavaVersion = (project.findProperty('java_version') ?: '21').toInteger()
+
+if (!isWrapperTask && !gradleVersionOk) {
+    throw new GradleException("This build requires Gradle 8.x. Please use the project wrapper: ./gradlew build")
+}
+
+if (!isWrapperTask) {
+    apply plugin: 'fabric-loom'
+
+    base {
+        archivesName = project.findProperty('archives_base_name')
+    }
+
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.fabricmc.net/' }
+        // Cobblemon repository
+        maven { url = 'https://maven.impactdev.net/repository/development/' }
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${minecraft_version}"
+        mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
+
+        modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+        // Cobblemon dependencies
+        modCompileOnly "com.cobblemon:fabric:${cobblemon_version}"
+        // Kotlin dependencies required for Cobblemon
+        compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.0.0"
+        compileOnly "org.jetbrains.kotlin:kotlin-reflect:2.0.0"
+    }
+
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+        withSourcesJar()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = targetJavaVersion
+    }
+
+    processResources {
+        inputs.property "version", project.version
+        filteringCharset = 'UTF-8'
+        filesMatching('fabric.mod.json') {
+            expand version: project.version
+        }
+    }
+
+    // Ensure the produced jar is remapped for Fabric loader
+    tasks.remapJar {
+        archiveBaseName.set(project.findProperty('archives_base_name').toString())
+    }
+}

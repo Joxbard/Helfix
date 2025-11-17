@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "helfix",
+  "version": "${version}",
+  "name": "helfix",
+  "description": "Fixes Cobblemon async EntityRemoveEvent crashes.",
+  "authors": ["Helbulus"],
+  "contact": {
+    "homepage": "",
+    "sources": ""
+  },
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": []
+  },
+  "mixins": [
+    "helfFix.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "cobblemon": ">=1.6.1"
+  }
+}
